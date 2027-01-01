@@ -30,18 +30,22 @@ jobs:
           JAVA_TOOL_OPTIONS: ""
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx2048m"
         run: |
-          set -o pipefail
-          WORKDIR="."
-          if [ ! -f "./settings.gradle.kts" ] && [ -f "./field-tracker-v2/settings.gradle.kts" ]; then
-            WORKDIR="./field-tracker-v2"
-          fi
-          /tmp/gradle-dist/gradle-8.7/bin/gradle -p "$WORKDIR" assembleDebug --no-daemon --warning-mode=none 2>&1 | tee /tmp/gradle.log || {
-            echo "=== ROOT CAUSE ==="
-            grep -nE "Caused by:|Execution failed for task|Could not|Plugin \[id:|Unresolved reference|e: " /tmp/gradle.log | tail -n 35
-            echo "=== TAIL LOG ==="
-            tail -n 35 /tmp/gradle.log
+          set -e
+          ls -la
+          if [ -f "./settings.gradle.kts" ]; then
+            TARGET="."
+          elif [ -f "./field-tracker-v2/settings.gradle.kts" ]; then
+            TARGET="./field-tracker-v2"
+          else
+            echo "ERROR: settings.gradle.kts not found"
+            find . -maxdepth 3 -name "settings.gradle*"
             exit 1
-          }
+          fi
+          echo "Using project dir: $TARGET"
+          (
+            cd "$TARGET"
+            /tmp/gradle-dist/gradle-8.7/bin/gradle assembleDebug --no-daemon --console=plain --stacktrace
+          )
 
       - name: Upload APK Artifact
         if: success()
