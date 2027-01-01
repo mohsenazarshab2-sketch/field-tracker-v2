@@ -1,38 +1,49 @@
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-}
+name: Build Release APK
 
-android {
-    namespace = "com.example.fieldtracker"
-    compileSdk = 35
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
 
-    defaultConfig {
-        applicationId = "com.example.fieldtracker"
-        minSdk = 24
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
-    }
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    buildFeatures {
-        compose = true
-    }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-}
+      - name: Install Gradle 8.7
+        run: |
+          set -e
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
 
-dependencies {
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.material3:material3")
-}
+      - name: Build Debug APK
+        env:
+          JAVA_TOOL_OPTIONS: ""
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx2048m"
+        run: |
+          set -o pipefail
+          WORKDIR="."
+          if [ ! -f "./settings.gradle.kts" ] && [ -f "./field-tracker-v2/settings.gradle.kts" ]; then
+            WORKDIR="./field-tracker-v2"
+          fi
+          /tmp/gradle-dist/gradle-8.7/bin/gradle -p "$WORKDIR" assembleDebug --no-daemon 2>&1 | tee /tmp/gradle.log || {
+            echo "=== LAST ERRORS ==="
+            grep -nE "FAILURE:|Caused by:|> Task |e: |error:" /tmp/gradle.log | tail -n 25
+            exit 1
+          }
+
+      - name: Upload APK Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: "**/build/outputs/apk/debug/*.apk"
