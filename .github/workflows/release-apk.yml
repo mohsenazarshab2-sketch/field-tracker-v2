@@ -32,7 +32,13 @@ jobs:
       - name: Build Debug APK
         env:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx2048m"
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee /tmp/gradle.log || {
+            echo "=== LAST ERRORS ==="
+            grep -nE "FAILURE:|Caused by:|> Task |e: |error:" /tmp/gradle.log | tail -n 25
+            exit 1
+          }
 
       - name: Upload APK Artifact
         if: success()
