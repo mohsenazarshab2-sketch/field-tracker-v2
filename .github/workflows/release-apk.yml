@@ -35,9 +35,11 @@ jobs:
           if [ ! -f "./settings.gradle.kts" ] && [ -f "./field-tracker-v2/settings.gradle.kts" ]; then
             WORKDIR="./field-tracker-v2"
           fi
-          /tmp/gradle-dist/gradle-8.7/bin/gradle -p "$WORKDIR" assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log || {
-            echo "=== LAST ERRORS ==="
-            grep -nE "FAILURE:|Caused by:|> Task |e: |error:|Build file " /tmp/gradle.log | tail -n 30
+          /tmp/gradle-dist/gradle-8.7/bin/gradle -p "$WORKDIR" assembleDebug --no-daemon --warning-mode=none 2>&1 | tee /tmp/gradle.log || {
+            echo "=== ROOT CAUSE ==="
+            grep -nE "Caused by:|Execution failed for task|Could not|Plugin \[id:|Unresolved reference|e: " /tmp/gradle.log | tail -n 35
+            echo "=== TAIL LOG ==="
+            tail -n 35 /tmp/gradle.log
             exit 1
           }
 
