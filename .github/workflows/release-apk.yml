@@ -31,9 +31,12 @@ jobs:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx2048m"
         run: |
           set -e
-          TARGET="."
-          [ -f "./settings.gradle.kts" ] || TARGET="./field-tracker-v2"
-          /tmp/gradle-dist/gradle-8.7/bin/gradle -p "$TARGET" assembleDebug --no-daemon --console=plain
+          pwd
+          ls -la
+          if [ -f "./field-tracker-v2/settings.gradle.kts" ]; then
+            cd ./field-tracker-v2
+          fi
+          /tmp/gradle-dist/gradle-8.7/bin/gradle :app:assembleDebug --no-daemon --console=plain
 
       - name: Upload APK Artifact
         if: success()
