@@ -22,7 +22,6 @@ jobs:
       - name: Install Gradle 8.7
         run: |
           set -e
-          rm -rf gradle/wrapper gradlew gradlew.bat
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
           unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
 
@@ -32,9 +31,13 @@ jobs:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx2048m"
         run: |
           set -o pipefail
-          /tmp/gradle-dist/gradle-8.7/bin/gradle assembleDebug --no-daemon 2>&1 | tee /tmp/gradle.log || {
+          WORKDIR="."
+          if [ ! -f "./settings.gradle.kts" ] && [ -f "./field-tracker-v2/settings.gradle.kts" ]; then
+            WORKDIR="./field-tracker-v2"
+          fi
+          /tmp/gradle-dist/gradle-8.7/bin/gradle -p "$WORKDIR" assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log || {
             echo "=== LAST ERRORS ==="
-            grep -nE "FAILURE:|Caused by:|> Task |e: |error:" /tmp/gradle.log | tail -n 25
+            grep -nE "FAILURE:|Caused by:|> Task |e: |error:|Build file " /tmp/gradle.log | tail -n 30
             exit 1
           }
 
@@ -43,4 +46,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
