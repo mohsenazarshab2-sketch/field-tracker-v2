@@ -31,21 +31,9 @@ jobs:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx2048m"
         run: |
           set -e
-          ls -la
-          if [ -f "./settings.gradle.kts" ]; then
-            TARGET="."
-          elif [ -f "./field-tracker-v2/settings.gradle.kts" ]; then
-            TARGET="./field-tracker-v2"
-          else
-            echo "ERROR: settings.gradle.kts not found"
-            find . -maxdepth 3 -name "settings.gradle*"
-            exit 1
-          fi
-          echo "Using project dir: $TARGET"
-          (
-            cd "$TARGET"
-            /tmp/gradle-dist/gradle-8.7/bin/gradle assembleDebug --no-daemon --console=plain --stacktrace
-          )
+          TARGET="."
+          [ -f "./settings.gradle.kts" ] || TARGET="./field-tracker-v2"
+          /tmp/gradle-dist/gradle-8.7/bin/gradle -p "$TARGET" assembleDebug --no-daemon --console=plain
 
       - name: Upload APK Artifact
         if: success()
